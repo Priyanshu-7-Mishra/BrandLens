@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BrandLens — Brand Image Analyzer</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("brandlens-theme");
+        if (saved === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Gentle Winter Snowfall Canvas (active in cozy night mode) -->
+  <canvas class="snow-canvas" id="snowCanvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell" id="appShell">
+    <!-- Mobile & Tablet Top Bar -->
+    <header class="mobile-header">
+      <button
+        type="button"
+        class="icon-btn sidebar-toggle"
+        id="mobileMenuBtn"
+        aria-label="Open navigation menu"
+        aria-expanded="false"
+        aria-controls="sidebar"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+      <a href="#home" class="mobile-brand" data-nav="home">
+        <span class="brand-mark brand-mark--sm" aria-hidden="true">
+          <svg class="logo-svg" width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <rect class="logo-bar logo-bar--1" x="3.5" y="12" width="3.6" height="9" rx="1.8" fill="#E3A14B"/>
+            <rect class="logo-bar logo-bar--2" x="10.2" y="7" width="3.6" height="14" rx="1.8" fill="#D46D55"/>
+            <rect class="logo-bar logo-bar--3" x="16.9" y="3" width="3.6" height="18" rx="1.8" fill="#4CA17B"/>
+          </svg>
+        </span>
+        <span class="mobile-brand-name">BrandLens</span>
+      </a>
+      <button
+        type="button"
+        class="icon-btn theme-icon-btn"
+        id="mobileThemeToggleBtn"
+        aria-label="Switch to winter night mode"
+        title="Toggle light/night theme"
+      >
+        <svg class="theme-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+        <svg class="theme-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Backdrop for mobile drawer -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+    <!-- Slim Dark Charcoal Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-top">
+        <div class="sidebar-brand-row">
+          <a href="#home" class="sidebar-brand" data-nav="home">
+            <span class="brand-mark" aria-hidden="true">
+              <svg class="logo-svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <rect class="logo-bar logo-bar--1" x="3" y="11.5" width="3.8" height="9.5" rx="1.9" fill="#E3A14B"/>
+                <rect class="logo-bar logo-bar--2" x="10.1" y="6.5" width="3.8" height="14.5" rx="1.9" fill="#D46D55"/>
+                <rect class="logo-bar logo-bar--3" x="17.2" y="2.5" width="3.8" height="18.5" rx="1.9" fill="#4CA17B"/>
+              </svg>
+            </span>
+            <span class="sidebar-brand-text">BrandLens</span>
+          </a>
+          <button
+            type="button"
+            class="sidebar-collapse-btn"
+            id="tabletCollapseBtn"
+            aria-label="Toggle sidebar"
+            title="Collapse sidebar"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+        </div>
+
+        <nav class="sidebar-nav">
+          <button type="button" class="nav-item is-active" data-nav="home" aria-current="page">
+            <span class="nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1V9.5z"></path>
+              </svg>
+            </span>
+            <span class="nav-label">Home</span>
+          </button>
+
+          <button type="button" class="nav-item" data-nav="history">
+            <span class="nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <polyline points="12 7 12 12 15.5 14"></polyline>
+              </svg>
+            </span>
+            <span class="nav-label">Analysis History</span>
+          </button>
+
+          <button type="button" class="nav-item" data-nav="about">
+            <span class="nav-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <line x1="12" y1="16" x2="12" y2="11.5"></line>
+                <circle cx="12" cy="8" r="0.7" fill="currentColor" stroke="none"></circle>
+              </svg>
+            </span>
+            <span class="nav-label">About</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <button
+          type="button"
+          class="theme-toggle-btn"
+          id="themeToggleBtn"
+          aria-label="Switch to winter night mode"
+          aria-pressed="false"
+        >
+          <span class="theme-toggle-icons" aria-hidden="true">
+            <svg class="theme-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+            <svg class="theme-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </span>
+          <span class="theme-toggle-label" id="themeToggleLabel">Winter Night</span>
+          <span class="theme-switch-pill" aria-hidden="true">
+            <span class="theme-switch-knob"></span>
+          </span>
+        </button>
+
+        <div class="sidebar-note">
+          <span class="sidebar-note-dot" aria-hidden="true"></span>
+          <div class="sidebar-note-copy">
+            <span class="sidebar-note-title">Demo Workspace</span>
+            <span class="sidebar-note-sub">Mock sentiment dataset</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content" id="mainContent">
+      <!-- PAGE 1: HOME / BRAND ANALYSIS -->
+      <section class="page-view is-active" id="view-home" aria-labelledby="homeHeading">
+        <div class="home-container">
+          <header class="home-hero">
+            <div class="eyebrow">Brand Perception Intelligence</div>
+            <h1 class="home-title" id="homeHeading">Understand how people see <em class="hero-accent">your brand.</em></h1>
+            <p class="home-subtitle">Turn online conversations into meaningful insights.</p>
+          </header>
+
+          <!-- Brand Input Card -->
+          <section class="card analyze-card" aria-label="Brand analysis input">
+            <form id="analyzeForm" class="analyze-form" novalidate>
+              <label for="brandInput" class="input-label">Product Naam or Releated KeyWords</label>
+              <div class="input-row">
+                <div class="input-wrap" id="brandInputWrap">
+                  <span class="input-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="11" cy="11" r="7.5"></circle>
+                      <line x1="20" y1="20" x2="16.4" y2="16.4"></line>
+                    </svg>
+                  </span>
+                  <input
+                    type="text"
+                    id="brandInput"
+                    name="brand"
+                    class="brand-input"
+                    placeholder="e.g: Tata Nexon or Punch.ev , Zara Jeans"
+                    autocomplete="off"
+                    spellcheck="false"
+                    required
+                  >
+                  <button
+                    type="button"
+                    class="input-clear-btn"
+                    id="inputClearBtn"
+                    aria-label="Clear search input"
+                    hidden
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                  </button>
+                  <span class="input-focus-line" aria-hidden="true"></span>
+                </div>
+                <button type="submit" id="analyzeBtn" class="btn btn-primary analyze-btn">
+                  <span class="btn-spinner" id="analyzeSpinner" aria-hidden="true"></span>
+                  <span class="btn-text" id="analyzeBtnText">Analyze</span>
+                </button>
+              </div>
+              <div class="input-meta">
+                <p class="helper-text" id="inputHelper">
+                  Enter any consumer or SaaS brand name or domain to inspect sentiment, ratings, and recurring themes.
+                </p>
+              </div>
+              <div class="popular-showcase" id="popularShowcase" aria-label="Popular products and brands">
+                <span class="popular-badge">
+                  <span class="popular-pulse" aria-hidden="true"></span>
+                  Popular now
+                </span>
+                <div class="popular-chips-track" id="popularChipsTrack">
+                  <button type="button" class="quick-chip" data-brand="Nothing">Nothing</button>
+                  <button type="button" class="quick-chip" data-brand="Tata Nexon">Tata Nexon</button>
+                  <button type="button" class="quick-chip" data-brand="Zara Jeans">Zara Jeans</button>
+                  <button type="button" class="quick-chip" data-brand="Nike">Nike</button>
+                </div>
+              </div>
+              <p class="form-error" id="formError" role="alert" hidden></p>
+            </form>
+
+            <!-- Demo Loading Progress Sequence -->
+            <div class="analysis-loading" id="analysisLoading" hidden aria-live="polite">
+              <div class="loading-header">
+                <span class="loading-status" id="loadingStatusText">Collecting public mentions...</span>
+                <span class="loading-demo-badge">Frontend Demo · Simulated Run</span>
+              </div>
+              <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loadingProgressBar">
+                <div class="progress-fill" id="loadingProgressFill"></div>
+              </div>
+              <div class="loading-stages" id="loadingStages" aria-hidden="true">
+                <span class="loading-stage" data-stage="0"><i class="stage-dot"></i>Collect mentions</span>
+                <span class="loading-stage" data-stage="1"><i class="stage-dot"></i>Sentiment analysis</span>
+                <span class="loading-stage" data-stage="2"><i class="stage-dot"></i>Prepare report</span>
+              </div>
+              <p class="loading-footnote">
+                Using realistic sample data for demonstration — no live web scraping is performed.
+              </p>
+            </div>
+          </section>
+
+          <!-- Three-Step Workflow -->
+          <section class="home-section reveal-on-scroll" aria-labelledby="stepsHeading">
+            <h2 class="section-kicker" id="stepsHeading">How it works</h2>
+            <ol class="steps-grid">
+              <li class="step-card">
+                <div class="step-top">
+                  <span class="step-number">01</span>
+                  <span class="step-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="9"></circle>
+                      <line x1="3" y1="12" x2="21" y2="12"></line>
+                      <path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18z"></path>
+                    </svg>
+                  </span>
+                </div>
+                <h3 class="step-title">Collect public brand mentions</h3>
+                <p class="step-desc">Aggregate reviews, forum discussions, and social posts from public channels.</p>
+              </li>
+
+              <li class="step-card">
+                <div class="step-top">
+                  <span class="step-number">02</span>
+                  <span class="step-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 3v18h18"></path>
+                      <path d="M7 14l4-4 4 3 5-6"></path>
+                    </svg>
+                  </span>
+                </div>
+                <h3 class="step-title">Analyze customer sentiment</h3>
+                <p class="step-desc">Classify tone across positive, neutral, and negative signals over time.</p>
+              </li>
+
+              <li class="step-card">
+                <div class="step-top">
+                  <span class="step-number">03</span>
+                  <span class="step-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M9 18h6"></path>
+                      <path d="M10 21h4"></path>
+                      <path d="M12 3a6 6 0 0 0-3.8 10.6c.7.6 1.3 1.5 1.5 2.4h4.6c.2-.9.8-1.8 1.5-2.4A6 6 0 0 0 12 3z"></path>
+                    </svg>
+                  </span>
+                </div>
+                <h3 class="step-title">Generate insights and suggestions</h3>
+                <p class="step-desc">Surface recurring friction points and prioritize practical improvements.</p>
+              </li>
+            </ol>
+          </section>
+
+          <!-- Compact Feature Summary -->
+          <section class="home-section reveal-on-scroll" aria-labelledby="featuresHeading">
+            <div class="card features-card">
+              <div class="features-header">
+                <h2 class="features-title" id="featuresHeading">Included in every report</h2>
+                <span class="features-tag">Structured executive view</span>
+              </div>
+              <ul class="features-grid">
+                <li class="feature-item">
+                  <span class="feature-icon feature-icon--amber" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M12 2.5l2.9 5.88 6.5.94-4.7 4.58 1.11 6.47L12 17.3l-5.81 3.07 1.11-6.47-4.7-4.58 6.5-.94L12 2.5z"/>
+                    </svg>
+                  </span>
+                  <div>
+                    <strong class="feature-name">Overall brand rating</strong>
+                    <p class="feature-copy">Weighted score out of 5 across verified customer touchpoints.</p>
+                  </div>
+                </li>
+                <li class="feature-item">
+                  <span class="feature-icon feature-icon--sage" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="9"></circle>
+                      <path d="M12 3v9l6.36 6.36"></path>
+                    </svg>
+                  </span>
+                  <div>
+                    <strong class="feature-name">Sentiment analysis</strong>
+                    <p class="feature-copy">Positive, neutral, and negative breakdown with monthly trendlines.</p>
+                  </div>
+                </li>
+                <li class="feature-item">
+                  <span class="feature-icon feature-icon--lavender" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                  </span>
+                  <div>
+                    <strong class="feature-name">Customer feedback</strong>
+                    <p class="feature-copy">Representative quotes labeled by sentiment and star rating.</p>
+                  </div>
+                </li>
+                <li class="feature-item">
+                  <span class="feature-icon feature-icon--slate" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="9 11 12 14 22 4"></polyline>
+                      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                    </svg>
+                  </span>
+                  <div>
+                    <strong class="feature-name">Improvement suggestions</strong>
+                    <p class="feature-copy">Focused recommendations tied directly to customer complaints.</p>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- PAGE 2: ANALYSIS REPORT -->
+      <section class="page-view" id="view-report" aria-labelledby="reportBrandName" hidden>
+        <div class="report-container">
+          <!-- Report Top Utility Bar -->
+          <div class="report-topbar">
+            <button type="button" class="btn btn-ghost back-btn" id="backToHomeBtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+              </svg>
+              <span>Back to Home</span>
+            </button>
+
+            <div class="topbar-actions">
+              <div class="period-control">
+                <label for="periodSelect" class="sr-only">Analysis period</label>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                <select id="periodSelect" class="period-select" aria-label="Analysis period">
+                  <option value="3m">Last 3 Months</option>
+                  <option value="6m" selected>Last 6 Months</option>
+                  <option value="12m">Last 12 Months</option>
+                </select>
+              </div>
+
+              <div class="download-wrap">
+                <button type="button" class="btn btn-secondary download-btn" id="downloadReportBtn">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <span>Download Report</span>
+                </button>
+                <span class="download-toast" id="downloadToast" role="status" aria-live="polite" hidden>
+                  Report downloaded
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Brand Summary Header Card -->
+          <header class="card report-header-card report-card">
+            <div class="report-brand-identity">
+              <div class="brand-logo-box" id="reportBrandLogo" aria-hidden="true"></div>
+              <div class="report-brand-meta">
+                <div class="report-title-row">
+                  <h1 class="report-brand-name" id="reportBrandName">Nike</h1>
+                  <span class="report-domain-pill" id="reportBrandDomain">nike.com</span>
+                </div>
+                <p class="report-date-line">
+                  <span>Analysis Report</span>
+                  <span class="dot-sep" aria-hidden="true">·</span>
+                  <time id="reportDate">9 Dec 2026</time>
+                  <span class="dot-sep" aria-hidden="true">·</span>
+                  <span id="reportPeriodLabel">Last 6 Months</span>
+                </p>
+              </div>
+            </div>
+
+            <div class="report-header-badge">
+              <span class="demo-data-note" id="reportDataModeBadge">Sample Dataset · API Ready</span>
+            </div>
+          </header>
+
+          <!-- First Row: Overall Rating + Sentiment Overview Donut -->
+          <div class="report-grid-two">
+            <article class="card report-card rating-card" aria-labelledby="ratingCardHeading">
+              <div class="card-header">
+                <span class="card-icon card-icon--amber" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2.5l2.9 5.88 6.5.94-4.7 4.58 1.11 6.47L12 17.3l-5.81 3.07 1.11-6.47-4.7-4.58 6.5-.94L12 2.5z"/>
+                  </svg>
+                </span>
+                <h2 class="card-title" id="ratingCardHeading">Overall Rating</h2>
+              </div>
+
+              <div class="rating-body">
+                <div class="rating-score-row">
+                  <span class="rating-value" id="overallRatingValue">4.2</span>
+                  <span class="rating-max">/ 5</span>
+                </div>
+                <div class="star-rating" id="overallStars" aria-label="4.2 out of 5 stars"></div>
+                <p class="rating-caption" id="ratingCaption">
+                  Based on <strong id="ratingMentionsInline">12,500</strong> public mentions and customer reviews
+                </p>
+              </div>
+            </article>
+
+            <article class="card report-card sentiment-card" aria-labelledby="sentimentCardHeading">
+              <div class="card-header">
+                <span class="card-icon card-icon--sage" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+                    <line x1="9" y1="9" x2="9.01" y2="9"></line>
+                    <line x1="15" y1="9" x2="15.01" y2="9"></line>
+                  </svg>
+                </span>
+                <h2 class="card-title" id="sentimentCardHeading">Sentiment Overview</h2>
+              </div>
+
+              <div class="donut-layout">
+                <div class="donut-wrap" id="sentimentDonutWrap">
+                  <svg class="donut-svg" viewBox="0 0 140 140" width="140" height="140" role="img" aria-labelledby="donutTitle">
+                    <title id="donutTitle">Sentiment distribution chart</title>
+                    <circle class="donut-track" cx="70" cy="70" r="52"></circle>
+                    <circle class="donut-segment donut-segment--positive" id="donutPos" cx="70" cy="70" r="52"></circle>
+                    <circle class="donut-segment donut-segment--neutral" id="donutNeu" cx="70" cy="70" r="52"></circle>
+                    <circle class="donut-segment donut-segment--negative" id="donutNeg" cx="70" cy="70" r="52"></circle>
+                  </svg>
+                  <div class="donut-center">
+                    <span class="donut-center-value" id="donutCenterPct">68%</span>
+                    <span class="donut-center-label">Positive</span>
+                  </div>
+                </div>
+
+                <ul class="sentiment-legend" aria-label="Sentiment breakdown">
+                  <li class="legend-row" data-sentiment="positive">
+                    <div class="legend-top">
+                      <span class="legend-label-group">
+                        <span class="legend-dot legend-dot--positive" aria-hidden="true"></span>
+                        <span class="legend-name">Positive</span>
+                      </span>
+                      <span class="legend-pct" id="pctPositive">68%</span>
+                    </div>
+                    <div class="legend-bar-track" aria-hidden="true">
+                      <div class="legend-bar-fill legend-bar-fill--positive" id="barPositive"></div>
+                    </div>
+                  </li>
+                  <li class="legend-row" data-sentiment="neutral">
+                    <div class="legend-top">
+                      <span class="legend-label-group">
+                        <span class="legend-dot legend-dot--neutral" aria-hidden="true"></span>
+                        <span class="legend-name">Neutral</span>
+                      </span>
+                      <span class="legend-pct" id="pctNeutral">20%</span>
+                    </div>
+                    <div class="legend-bar-track" aria-hidden="true">
+                      <div class="legend-bar-fill legend-bar-fill--neutral" id="barNeutral"></div>
+                    </div>
+                  </li>
+                  <li class="legend-row" data-sentiment="negative">
+                    <div class="legend-top">
+                      <span class="legend-label-group">
+                        <span class="legend-dot legend-dot--negative" aria-hidden="true"></span>
+                        <span class="legend-name">Negative</span>
+                      </span>
+                      <span class="legend-pct" id="pctNegative">12%</span>
+                    </div>
+                    <div class="legend-bar-track" aria-hidden="true">
+                      <div class="legend-bar-fill legend-bar-fill--negative" id="barNegative"></div>
+                    </div>
+                  </li>
+                </ul>
+              </div>
+            </article>
+          </div>
+
+          <!-- Second Section: Quick Stats + Sentiment Trend Chart -->
+          <section class="report-section reveal-on-scroll" aria-label="Mention volume and sentiment trend">
+            <div class="stats-grid">
+              <div class="card report-card stat-card">
+                <span class="stat-label">Total Brand Mentions</span>
+                <span class="stat-value" id="statTotalMentions">0</span>
+                <span class="stat-sub" id="statTotalSub">Across reviews &amp; public channels</span>
+              </div>
+
+              <div class="card report-card stat-card">
+                <span class="stat-label">
+                  <span class="stat-dot stat-dot--positive" aria-hidden="true"></span>
+                  Positive Mentions
+                </span>
+                <span class="stat-value" id="statPositiveMentions">0</span>
+                <span class="stat-sub" id="statPositiveShare">68% of total volume</span>
+              </div>
+
+              <div class="card report-card stat-card">
+                <span class="stat-label">
+                  <span class="stat-dot stat-dot--negative" aria-hidden="true"></span>
+                  Negative Mentions
+                </span>
+                <span class="stat-value" id="statNegativeMentions">0</span>
+                <span class="stat-sub" id="statNegativeShare">12% of total volume</span>
+              </div>
+            </div>
+
+            <article class="card report-card trend-card" aria-labelledby="trendCardHeading">
+              <div class="trend-header">
+                <div class="card-header">
+                  <span class="card-icon card-icon--lavender" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 3v18h18"></path>
+                      <path d="M7 15l4-4 4 2 5-6"></path>
+                    </svg>
+                  </span>
+                  <div>
+                    <h2 class="card-title" id="trendCardHeading">Sentiment Trend</h2>
+                    <p class="card-subtitle" id="trendCardSubtitle">Monthly positive, neutral, and negative share (%)</p>
+                  </div>
+                </div>
+
+                <div class="trend-legend" aria-label="Chart series">
+                  <span class="trend-legend-item"><i class="legend-dot legend-dot--positive"></i>Positive</span>
+                  <span class="trend-legend-item"><i class="legend-dot legend-dot--neutral"></i>Neutral</span>
+                  <span class="trend-legend-item"><i class="legend-dot legend-dot--negative"></i>Negative</span>
+                </div>
+              </div>
+
+              <div class="trend-chart-wrap" id="trendChartWrap">
+                <svg class="trend-svg" id="trendChartSvg" viewBox="0 0 680 240" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Monthly sentiment trend line chart"></svg>
+                <div class="chart-tooltip" id="trendTooltip" hidden role="status"></div>
+              </div>
+            </article>
+          </section>
+
+          <!-- Bottom Section: Top Improvement Suggestions + Customer Feedback -->
+          <section class="report-grid-two report-section reveal-on-scroll" aria-label="Insights and customer feedback">
+            <article class="card report-card suggestions-card" aria-labelledby="suggestionsHeading">
+              <div class="card-header">
+                <span class="card-icon card-icon--amber" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 18h6"></path>
+                    <path d="M10 21h4"></path>
+                    <path d="M12 3a6 6 0 0 0-3.8 10.6c.7.6 1.3 1.5 1.5 2.4h4.6c.2-.9.8-1.8 1.5-2.4A6 6 0 0 0 12 3z"></path>
+                  </svg>
+                </span>
+                <h2 class="card-title" id="suggestionsHeading">Top Improvement Suggestions</h2>
+              </div>
+
+              <ol class="suggestions-list" id="suggestionsList"></ol>
+            </article>
+
+            <article class="card report-card feedback-card" aria-labelledby="feedbackHeading">
+              <div class="feedback-header">
+                <div class="card-header">
+                  <span class="card-icon card-icon--lavender" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                  </span>
+                  <h2 class="card-title" id="feedbackHeading">Customer Feedback</h2>
+                </div>
+                <button type="button" class="text-link-btn" id="viewAllReviewsBtn">
+                  <span>View all reviews</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="reviews-list" id="reviewsList"></div>
+            </article>
+          </section>
+        </div>
+      </section>
+
+      <!-- PAGE 3: ANALYSIS HISTORY -->
+      <section class="page-view" id="view-history" aria-labelledby="historyHeading" hidden>
+        <div class="subpage-container">
+          <header class="subpage-header">
+            <div>
+              <div class="eyebrow">Recent Evaluations</div>
+              <h1 class="subpage-title" id="historyHeading">Analysis History</h1>
+              <p class="subpage-subtitle">Reopen any recently inspected brand report or run a new check from Home.</p>
+            </div>
+            <button type="button" class="btn btn-primary" data-nav="home">New Analysis</button>
+          </header>
+
+          <div class="history-list" id="historyList"></div>
+        </div>
+      </section>
+
+      <!-- PAGE 4: ABOUT -->
+      <section class="page-view" id="view-about" aria-labelledby="aboutHeading" hidden>
+        <div class="subpage-container">
+          <header class="subpage-header">
+            <div>
+              <div class="eyebrow">Product Overview</div>
+              <h1 class="subpage-title" id="aboutHeading">About BrandLens</h1>
+              <p class="subpage-subtitle">A structured interface for brand sentiment monitoring, built to connect cleanly to REST and ML services.</p>
+            </div>
+          </header>
+
+          <div class="about-grid">
+            <article class="card about-card">
+              <h2 class="card-title">Methodology</h2>
+              <p class="about-copy">
+                BrandLens aggregates public mentions across customer reviews, product forums, and social threads, classifies each mention into positive, neutral, or negative sentiment, and surfaces recurring customer friction points as prioritized suggestions.
+              </p>
+            </article>
+
+            <article class="card about-card">
+              <h2 class="card-title">Frontend Architecture</h2>
+              <p class="about-copy">
+                This frontend uses modular vanilla JavaScript, semantic HTML5, and CSS variables. The <code>analyzeBrand(brandName)</code> and <code>renderReport(data)</code> functions separate data fetching from UI rendering so REST APIs and PDF exports can be wired in without rewriting views.
+              </p>
+            </article>
+
+            <article class="card about-card">
+              <h2 class="card-title">Demo Mode Notice</h2>
+              <p class="about-copy">
+                All sentiment figures, trend lines, and review quotes currently come from a local mock dataset (<code>mockData.js</code>) with mathematically consistent totals and percentages.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- All Reviews Modal -->
+  <div class="modal-overlay" id="reviewsModal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="modalTitle">All Customer Reviews</h2>
+          <p class="modal-subtitle" id="modalSubtitle">Showing sample reviews for Nike</p>
+        </div>
+        <button type="button" class="icon-btn modal-close-btn" id="closeModalBtn" aria-label="Close reviews dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-filters" role="tablist" aria-label="Filter reviews by sentiment">
+        <button type="button" class="filter-tab is-active" id="filterAll" data-filter="all" role="tab" aria-selected="true">All</button>
+        <button type="button" class="filter-tab" id="filterPositive" data-filter="positive" role="tab" aria-selected="false">Positive</button>
+        <button type="button" class="filter-tab" id="filterNeutral" data-filter="neutral" role="tab" aria-selected="false">Neutral</button>
+        <button type="button" class="filter-tab" id="filterNegative" data-filter="negative" role="tab" aria-selected="false">Negative</button>
+      </div>
+
+      <div class="modal-body" id="modalReviewsBody"></div>
+    </div>
+  </div>
+
+  <script src="mockData.js"></script>
+  <script src="charts.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
