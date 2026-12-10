@@ -7,18 +7,19 @@ const router = express.Router();
 // POST /api/trackers - Create a new product tracker
 router.post('/', async (req, res) => {
   try {
-    const { companyName, productKeyword, productDescription, type } = req.body;
+    const { companyName, productKeyword, productDescription, type, query } = req.body;
+    const resolvedKeyword = (productKeyword || query || '').trim();
 
-    if (!companyName || !productKeyword || !productDescription) {
+    if (!resolvedKeyword) {
       return res.status(400).json({
-        error: 'companyName, productKeyword, and productDescription are required.',
+        error: 'productKeyword (or query) is required.',
       });
     }
 
     const tracker = await ProductTracker.create({
-      companyName,
-      productKeyword,
-      productDescription,
+      companyName: (companyName || '').trim(),
+      productKeyword: resolvedKeyword,
+      productDescription: (productDescription || '').trim(),
       type: type || 'own_product',
     });
 

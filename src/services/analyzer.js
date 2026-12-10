@@ -17,37 +17,36 @@ const NOISE_INDICATORS = [
 
 const ASPECT_KEYWORDS = {
   battery: ['battery', 'charging', 'charge'],
-  price: ['price', 'value', 'budget', 'cheap'],
+  price: ['price', 'value', 'budget', 'cheap', 'expensive'],
   ui: ['ui', 'os', 'software', 'bloatware', 'haptic', 'notification'],
   camera: ['camera', 'night mode', 'photos'],
-  delivery: ['delivery', 'delivered'],
-  support: ['support', 'ticket', 'replacement'],
-  sound: ['sound', 'bass', 'mic', 'anc', 'noise cancellation', 'earbud'],
+  delivery: ['delivery', 'delivered', 'shipping'],
+  support: ['support', 'ticket', 'replacement', 'warranty'],
+  sound: ['sound', 'bass', 'mic', 'anc', 'noise cancellation', 'earbud', 'audio'],
   build: ['build', 'design', 'glyph', 'metal', 'aluminum', 'display'],
+  fit: ['fit', 'fitting', 'size', 'sizing', 'tight', 'loose', 'waist', 'length'],
+  fabric: ['fabric', 'denim', 'cotton', 'material', 'cloth', 'stitching'],
+  quality: ['quality', 'durable', 'durability'],
+  comfort: ['comfort', 'comfortable', 'soft', 'breathable', 'stretch'],
 };
 
-/**
- * Analyze a raw post against a tracked product's keyword and description.
- */
-function analyzePost(post, tracker) {
+function hasWholeTerm(text, term) {
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`\\b${escaped}\\b`, 'i').test(text);
+}
+
+function fallbackAnalyze(post, tracker) {
   const text = `${post.title} ${post.content}`.toLowerCase();
   const keyword = tracker.productKeyword.toLowerCase();
-  const descWords = tracker.productDescription
-    .toLowerCase()
-    .split(/\W+/)
-    .filter((w) => w.length > 3);
+  const company = tracker.companyName.toLowerCase();
 
-  // 1. Relevance check: must mention productKeyword and not be obvious promo/unrelated noise
-  const hasKeyword = text.includes(keyword);
   const isNoise = NOISE_INDICATORS.some((phrase) => text.includes(phrase));
-  const hasContextMatch = descWords.some((word) => text.includes(word));
-  const isRelevant = hasKeyword && !isNoise && (hasContextMatch || text.includes(tracker.companyName.toLowerCase()));
+  const isRelevant = (text.includes(keyword) || text.includes(company)) && !isNoise;
 
   if (!isRelevant) {
     return { isRelevant: false };
   }
 
-  // 2. Sentiment score (-5 to +5)
   let score = 0;
   for (const word of POSITIVE_WORDS) {
     if (text.includes(word)) score += 1;
@@ -61,10 +60,8 @@ function analyzePost(post, tracker) {
   if (sentimentScore >= 1) sentimentLabel = 'Positive';
   else if (sentimentScore <= -1) sentimentLabel = 'Negative';
 
-  // 3. Derived rating (1.0 to 5.0)
   const derivedRating = Math.min(5, Math.max(1, Number((3 + sentimentScore * 0.4).toFixed(1))));
 
-  // 4. Feedback category
   let feedbackCategory = 'General';
   if (/\b(vs|compared|comparison)\b/.test(text)) {
     feedbackCategory = 'Competitor Comparison';
@@ -76,10 +73,9 @@ function analyzePost(post, tracker) {
     feedbackCategory = 'Praise';
   }
 
-  // 5. Aspect detection
   const aspects = [];
   for (const [aspect, terms] of Object.entries(ASPECT_KEYWORDS)) {
-    if (terms.some((term) => text.includes(term))) {
+    if (terms.some((term) => hasWholeTerm(text, term))) {
       aspects.push(aspect);
     }
   }
@@ -94,4 +90,100 @@ function analyzePost(post, tracker) {
   };
 }
 
-module.exports = { analyzePost };
+/**
+ * Send scraped post to Python NLP microservice (NLP_SERVICE_URL).
+ * Falls back to lightweight local analyzer only if USE_NLP_FALLBACK=true and Python service is offline.
+ */
+async function analyzePost(post, tracker) {
+  const nlpUrl = process.env.NLP_SERVICE_URL;
+
+  if (nlpUrl) {
+    try {
+      const res = await fetch(nlpUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: post.title,
+          content: post.content,
+          companyName: tracker.companyName,
+          productKeyword: tracker.productKeyword,
+          productDescription: tracker.productDescription,
+        }),
+      });
+
+      if (res.ok) {
+        return await res.json();
+      }
+      const errBody = await res.text().catch(() => '');
+      console.warn(`Python NLP service returned ${res.status}: ${errBody}`);
+      if (process.env.USE_NLP_FALLBACK !== 'true') {
+        throw new Error(`Python NLP service returned ${res.status}`);
+      }
+    } catch (err) {
+      if (process.env.USE_NLP_FALLBACK !== 'true') {
+        throw new Error(`Python NLP service unreachable at ${nlpUrl}: ${err.message}`);
+      }
+    }
+  }
+
+  return fallbackAnalyze(post, tracker);
+}
+
+/**
+ * Analyze an array of posts in chunks via Python NLP microservice (Gemini batch).
+ * Prevents hitting Gemini free-tier per-minute request limits.
+ */
+async function analyzePostsBatch(posts, tracker, chunkSize = 15) {
+  if (!posts.length) return [];
+
+  const nlpUrl = process.env.NLP_SERVICE_URL;
+  const results = [];
+
+  for (let i = 0; i < posts.length; i += chunkSize) {
+    const chunk = posts.slice(i, i + chunkSize);
+    let analyzed = null;
+
+    if (nlpUrl) {
+      try {
+        const res = await fetch(nlpUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            posts: chunk.map((p) => ({ title: p.title, content: p.content })),
+            companyName: tracker.companyName,
+            productKeyword: tracker.productKeyword,
+            productDescription: tracker.productDescription,
+          }),
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.results)) {
+            analyzed = data.results;
+          }
+        } else {
+          const errBody = await res.text().catch(() => '');
+          console.warn(`Python NLP batch returned ${res.status}: ${errBody}`);
+          if (process.env.USE_NLP_FALLBACK !== 'true') {
+            throw new Error(`Python NLP service returned ${res.status}`);
+          }
+        }
+      } catch (err) {
+        if (process.env.USE_NLP_FALLBACK !== 'true') {
+          throw new Error(`Python NLP service unreachable at ${nlpUrl}: ${err.message}`);
+        }
+        console.warn(`Python NLP batch error, using fallback: ${err.message}`);
+      }
+    }
+
+    if (analyzed) {
+      results.push(...analyzed);
+    } else {
+      results.push(...chunk.map((p) => fallbackAnalyze(p, tracker)));
+    }
+  }
+
+  return results;
+}
+
+module.exports = { analyzePost, analyzePostsBatch };

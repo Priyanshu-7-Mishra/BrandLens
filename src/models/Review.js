@@ -54,6 +54,14 @@ const reviewSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    praisedAspects: {
+      type: [String],
+      default: [],
+    },
+    complainedAspects: {
+      type: [String],
+      default: [],
+    },
   },
   { timestamps: true }
 );

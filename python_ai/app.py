@@ -11,6 +11,7 @@ from typing import Dict, List
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 
+from ai.gemini_analyzer import analyze_post_with_gemini, analyze_posts_batch_with_gemini
 from ai.summarizer import build_suggestions, classify_category
 from nlp.aspects import extract_aspects
 from nlp.relevance import is_relevant
@@ -101,12 +102,41 @@ def health():
 @app.post("/analyze")
 def analyze():
     data = request.get_json(silent=True) or {}
+
+    # Batch-post mode from Node.js backend (uses Gemini API in 1 call per chunk)
+    if "posts" in data and isinstance(data["posts"], list):
+        try:
+            results = analyze_posts_batch_with_gemini(
+                posts=data["posts"],
+                company_name=data.get("companyName", ""),
+                product_keyword=data.get("productKeyword", ""),
+                product_description=data.get("productDescription", ""),
+            )
+            return jsonify({"results": results})
+        except Exception as exc:
+            return jsonify({"error": str(exc)}), 500
+
+    # Single-post mode from Node.js backend (uses Gemini API)
+    if "title" in data or "content" in data:
+        try:
+            result = analyze_post_with_gemini(
+                title=data.get("title", ""),
+                content=data.get("content", ""),
+                company_name=data.get("companyName", ""),
+                product_keyword=data.get("productKeyword", ""),
+                product_description=data.get("productDescription", ""),
+            )
+            return jsonify(result)
+        except Exception as exc:
+            return jsonify({"error": str(exc)}), 500
+
+    # Batch-report mode (existing NLP pipeline)
     brand = (data.get("brand") or "").strip()
     mentions = data.get("mentions")
     if not brand or not isinstance(mentions, list):
-        return jsonify({"error": "Body must include 'brand' (string) and 'mentions' (array)."}), 400
+        return jsonify({"error": "Body must include 'brand' (string) and 'mentions' (array), or 'title'/'content'."}), 400
     return jsonify(build_report(brand, mentions, data.get("aliases"), data.get("competitors")))
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5001)))
+    app.run(host="0.0.0.0", port=int(os.environ.get("PYTHON_PORT", 8000)))

@@ -2,7 +2,7 @@ const express = require('express');
 const ProductTracker = require('../models/ProductTracker');
 const Review = require('../models/Review');
 const { fetchPostsForProduct } = require('../services/fetcher');
-const { analyzePost } = require('../services/analyzer');
+const { analyzePostsBatch } = require('../services/analyzer');
 
 const router = express.Router();
 
@@ -22,22 +22,35 @@ router.post('/', async (req, res) => {
 
     for (const tracker of trackers) {
       const posts = await fetchPostsForProduct(tracker);
+      if (posts.length === 0) continue;
 
-      for (const post of posts) {
-        const analysis = analyzePost(post, tracker);
+      const existingUrls = new Set(
+        (
+          await Review.find(
+            { trackerId: tracker._id, sourceUrl: { $in: posts.map((p) => p.sourceUrl) } },
+            { sourceUrl: 1 }
+          ).lean()
+        ).map((r) => r.sourceUrl)
+      );
 
-        if (!analysis.isRelevant) {
-          irrelevantFiltered += 1;
-          continue;
-        }
-
-        const exists = await Review.exists({
-          trackerId: tracker._id,
-          sourceUrl: post.sourceUrl,
-        });
-
-        if (exists) {
+      const newPosts = posts.filter((p) => {
+        if (existingUrls.has(p.sourceUrl)) {
           duplicatesSkipped += 1;
+          return false;
+        }
+        return true;
+      });
+
+      if (newPosts.length === 0) continue;
+
+      const analyses = await analyzePostsBatch(newPosts, tracker);
+
+      for (let i = 0; i < newPosts.length; i += 1) {
+        const post = newPosts[i];
+        const analysis = analyses[i];
+
+        if (!analysis || !analysis.isRelevant) {
+          irrelevantFiltered += 1;
           continue;
         }
 
@@ -53,6 +66,8 @@ router.post('/', async (req, res) => {
           derivedRating: analysis.derivedRating,
           feedbackCategory: analysis.feedbackCategory,
           aspects: analysis.aspects,
+          praisedAspects: analysis.praisedAspects || [],
+          complainedAspects: analysis.complainedAspects || [],
         });
 
         newlyAdded += 1;

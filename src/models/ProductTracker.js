@@ -4,7 +4,7 @@ const productTrackerSchema = new mongoose.Schema(
   {
     companyName: {
       type: String,
-      required: [true, 'Company name is required'],
+      default: '',
       trim: true,
     },
     productKeyword: {
@@ -14,7 +14,7 @@ const productTrackerSchema = new mongoose.Schema(
     },
     productDescription: {
       type: String,
-      required: [true, 'Product description is required'],
+      default: '',
       trim: true,
     },
     type: {
